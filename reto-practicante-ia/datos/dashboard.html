@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barrio Pizza · Centro de Compras</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">🍕</div>
+  <div class="brand">
+    <h1>Barrio Pizza</h1>
+    <p>Centro de Compras · Semana 7</p>
+  </div>
+  <div class="header-right">
+    <div class="week-badge">S7 · 4 sucursales · 22 ingredientes</div>
+
+    <!-- Cargar nueva orden CSV -->
+    <label class="header-btn upload-btn" title="Cargar orden de compra CSV">
+      📂 Cargar orden
+      <input type="file" accept=".csv" onchange="cargarOrdenCSV(event)" style="display:none">
+    </label>
+
+    <!-- Exportar orden corregida -->
+    <button class="header-btn export-btn" onclick="exportarOrdenCorregida()" title="Descargar orden corregida">
+      📥 Exportar corregida
+    </button>
+  </div>
+</header>
+
+<div class="summary-bar" id="summaryBar">
+  <div class="stat-block danger" onclick="filterGlobal('QUIEBRE')" id="statQ">
+    <div class="num" id="cntQ">0</div>
+    <div class="lbl">🚨 Quiebre / Faltante</div>
+  </div>
+  <div class="stat-block warn" onclick="filterGlobal('EXCESO')" id="statE">
+    <div class="num" id="cntE">0</div>
+    <div class="lbl">⚠️ Exceso de compra</div>
+  </div>
+  <div class="stat-block" style="--accent:#c4a84a" onclick="filterGlobal('AJUSTADO')" id="statA">
+    <div class="num" id="cntA" style="color:var(--ajust)">0</div>
+    <div class="lbl">⚡ Zona de riesgo</div>
+  </div>
+  <div class="stat-block ok" onclick="filterGlobal('OK')" id="statOK">
+    <div class="num" id="cntOK">0</div>
+    <div class="lbl">✅ Correctas</div>
+  </div>
+  <div class="stat-block unknown" onclick="filterGlobal('INGREDIENTE_DESCONOCIDO')" id="statU">
+    <div class="num" id="cntU">0</div>
+    <div class="lbl">❓ Desconocidos</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR: Sucursales -->
+  <div class="sidebar">
+    <div class="sidebar-title">Sucursales</div>
+    <button class="suc-btn active" onclick="setSucursal('__TODAS__')" id="btn-__TODAS__">
+      <span class="suc-name">Todas</span>
+      <span class="suc-badges" id="badges-__TODAS__"></span>
+    </button>
+    <button class="suc-btn" onclick="setSucursal('Brisas del Golf')" id="btn-Brisas del Golf">
+      <span class="suc-name">Brisas del Golf</span>
+      <span class="suc-badges" id="badges-Brisas del Golf"></span>
+    </button>
+    <button class="suc-btn" onclick="setSucursal('Costa del Este')" id="btn-Costa del Este">
+      <span class="suc-name">Costa del Este</span>
+      <span class="suc-badges" id="badges-Costa del Este"></span>
+    </button>
+    <button class="suc-btn" onclick="setSucursal('Marbella')" id="btn-Marbella">
+      <span class="suc-name">Marbella</span>
+      <span class="suc-badges" id="badges-Marbella"></span>
+    </button>
+    <button class="suc-btn" onclick="setSucursal('Via Argentina')" id="btn-Via Argentina">
+      <span class="suc-name">Via Argentina</span>
+      <span class="suc-badges" id="badges-Via Argentina"></span>
+    </button>
+
+    <div style="margin-top:20px; border-top:1px solid var(--border); padding:12px 16px 0">
+      <div class="sidebar-title" style="margin-bottom:8px">Leyenda</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;font-family:var(--font-mono)">
+        <span style="color:var(--danger)">● QUIEBRE/FALTANTE</span>
+        <span style="color:var(--warn)">● EXCESO</span>
+        <span style="color:var(--ajust)">● AJUSTADO</span>
+        <span style="color:var(--ok)">● OK</span>
+        <span style="color:var(--unknown)">● DESCONOCIDO</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="mainContent">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('alertas')">Alertas</button>
+      <button class="tab-btn" onclick="showTab('proveedores')">Por Proveedor</button>
+      <button class="tab-btn" onclick="showTab('anomalias')">Anomalías Cross</button>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('TODOS')">Todos</button>
+      <button class="filter-btn" onclick="setFilter('QUIEBRE')">🚨 Quiebre/Faltante</button>
+      <button class="filter-btn" onclick="setFilter('EXCESO')">⚠️ Exceso</button>
+      <button class="filter-btn" onclick="setFilter('AJUSTADO')">⚡ Ajustado</button>
+      <button class="filter-btn" onclick="setFilter('OK')">✅ OK</button>
+      <button class="filter-btn" onclick="setFilter('INGREDIENTE_DESCONOCIDO')">❓ Desconocido</button>
+    </div>
+
+    <!-- TAB: Alertas -->
+    <div class="tab-content active" id="tab-alertas">
+      <div id="alertsList"></div>
+    </div>
+
+    <!-- TAB: Proveedores -->
+    <div class="tab-content" id="tab-proveedores">
+      <div id="proveedoresList"></div>
+    </div>
+
+    <!-- TAB: Anomalías -->
+    <div class="tab-content" id="tab-anomalias">
+      <div id="anomaliasList"></div>
+    </div>
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="ch-icon">🤖</div>
+      <div>
+        <div class="ch-title">Asistente de Compras</div>
+        <div class="ch-sub">Preguntá en español natural</div>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">¡Hola! Soy tu asistente de compras. Puedo analizar las órdenes y alertas de esta semana. ¿Qué querés saber?</div>
+    </div>
+    <div class="chat-suggestions">
+      <div class="sug-chip" onclick="sendSuggestion('¿Cuál es la alerta más urgente esta semana?')">¿Alerta más urgente?</div>
+      <div class="sug-chip" onclick="sendSuggestion('¿Qué sucursal tiene más problemas?')">¿Sucursal con más problemas?</div>
+      <div class="sug-chip" onclick="sendSuggestion('¿Dónde hay riesgo de quiebre de stock?')">¿Riesgo de quiebre?</div>
+      <div class="sug-chip" onclick="sendSuggestion('¿Qué sucursal está pidiendo demasiado de algún ingrediente?')">¿Quién pide de más?</div>
+      <div class="sug-chip" onclick="sendSuggestion('¿Cuál es la orden por proveedor para Molinos Central?')">Orden Molinos Central</div>
+    </div>
+    <div class="chat-input-wrap">
+      <textarea class="chat-input" id="chatInput" rows="2"
+        placeholder="Preguntá sobre las órdenes..."
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+      ></textarea>
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script src="../script.js"></script>
+<script src="../chat.js"></script>
+</body>
+</html>
